@@ -1,3 +1,4 @@
+import { broker } from "./broker.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies, seal, unseal } from "./session.js";
 
@@ -67,6 +68,13 @@ export function createApp({ env = process.env, fetcher = fetch, endpoints = ENDP
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     const url = new URL(req.url, "http://internal");
+    if (url.pathname.startsWith("/api/broker/")) {
+      try {
+        return await broker(req, res, url, env, fetcher);
+      } catch {
+        return json(res, 502, { error: "provider_error" });
+      }
+    }
     if (req.method === "GET" && url.pathname === "/api/health") {
       let ready = false;
       try { config(env); ready = true; } catch { /* expose readiness only */ }
