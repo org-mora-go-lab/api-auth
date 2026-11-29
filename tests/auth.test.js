@@ -133,7 +133,7 @@ test("broker preserves the existing Kakao app identity and confines grants to th
     assert.equal(target.searchParams.get("state"), "app-state");
     const exchange = secret => fetch(base + "/token", {
       method: "POST",
-      body: new URLSearchParams({ client_id: "web-board", client_secret: secret, redirect_uri: callback, code: target.searchParams.get("code") }),
+      body: new URLSearchParams({ grant_type: "authorization_code", client_id: "web-board", client_secret: secret, redirect_uri: callback, code: target.searchParams.get("code") }),
     });
     assert.equal((await exchange("wrong")).status, 401);
     const token = await (await exchange("broker-secret")).json();

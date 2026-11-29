@@ -13,6 +13,10 @@ function matches(a, b) {
 }
 
 async function form(req) {
+  if (!req.headers["content-type"]?.startsWith("application/x-www-form-urlencoded")) return null;
+  if (typeof req.body === "string") {
+    return Buffer.byteLength(req.body) <= 8192 ? new URLSearchParams(req.body) : null;
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -65,6 +69,7 @@ export async function broker(req, res, url, env, fetcher) {
   }
   if (action === "token" && req.method === "POST") {
     const body = await form(req);
+    if (!body || body.get("grant_type") !== "authorization_code") return reply(400, { error: "invalid_request" });
     const basic = req.headers.authorization?.startsWith("Basic ")
       ? Buffer.from(req.headers.authorization.slice(6), "base64").toString()
       : null;
