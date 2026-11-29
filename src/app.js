@@ -10,8 +10,9 @@ const ENDPOINTS = {
 };
 
 function safeEqual(a, b) {
-  return typeof a === "string" && typeof b === "string" && a.length === b.length
-    && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const left = Buffer.from(a), right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
 function config(env) {

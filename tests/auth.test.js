@@ -47,6 +47,8 @@ test("callback rejects missing, mismatched, expired and tampered state before ca
     assert.equal((await r.json()).error.code, "INVALID_OAUTH_STATE");
   }
   assert.equal(calls.length, count);
+  const unicode = await request(`/api/auth/callback/kakao?code=abc&state=${encodeURIComponent("가".repeat(a.state.length))}`, { headers: { cookie: a.cookie } });
+  assert.equal(unicode.status, 400);
 });
 test("login exchanges code, creates private session, exposes only user and logout clears it", async () => {
   const a = await begin();
