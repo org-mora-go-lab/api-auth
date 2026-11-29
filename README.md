@@ -2,6 +2,10 @@
 
 Mora의 독립 Kakao OAuth 2.0 로그인 API. Node.js 22와 Vercel Functions로 실행하며 외부 런타임 의존성이 없습니다.
 
+운영 주소: https://api-auth-rose.vercel.app
+
+Kakao 앱 ID: `1671006`. 운영 Redirect URI: `https://api-auth-rose.vercel.app/api/auth/callback/kakao`.
+
 ## 로컬 실행
 
 ```sh
@@ -37,5 +41,7 @@ npm run build
 ```
 
 GitHub 저장소를 Vercel 프로젝트에 연결하고 `.env.example`의 네 환경변수를 Production에 등록합니다. 비밀값은 Git에 커밋하지 않습니다.
+
+`public/`은 Vercel의 Other 프리셋에 필요한 출력 디렉터리입니다. 모든 실제 요청은 `vercel.json`의 rewrite를 통해 `api/index.js` 함수가 처리합니다.
 
 참고: [Kakao REST API](https://developers.kakao.com/docs/ko/kakaologin/rest-api), [Vercel Node.js Functions](https://vercel.com/docs/functions/runtimes/node-js).
