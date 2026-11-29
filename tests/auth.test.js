@@ -106,3 +106,42 @@ test("unconfigured service fails closed", async () => {
     assert.equal((await fetch(base + "/api/auth/kakao")).status, 503);
   } finally { await new Promise(resolve => local.close(resolve)); }
 });
+
+test("broker preserves the existing Kakao app identity and confines grants to the registered service", async () => {
+  const brokerEnv = { ...env, BOARD_KAKAO_ID: "original-board-app", BOARD_KAKAO_SECRET: "upstream-secret", BOARD_BROKER_SECRET: "broker-secret" };
+  const callback = "https://web-board-alpha.vercel.app/api/auth/oauth/kakao/callback";
+  const local = createServer(createApp({ env: brokerEnv, fetcher: async (url, options) => {
+    if (url.endsWith("/oauth/token")) {
+      assert.equal(options.body.get("client_id"), "original-board-app");
+      assert.equal(options.body.get("redirect_uri"), env.APP_URL + "/api/broker/web-board/callback");
+      return Response.json({ access_token: "upstream-token" });
+    }
+    assert.equal(options.headers.Authorization, "Bearer upstream-token");
+    return Response.json({ id: 123 });
+  } }));
+  await new Promise(resolve => local.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${local.address().port}/api/broker/web-board`;
+  const get = (path, params) => fetch(base + path + "?" + new URLSearchParams(params), { redirect: "manual" });
+  try {
+    const params = { client_id: "web-board", redirect_uri: callback, state: "app-state" };
+    assert.equal((await get("/authorize", { ...params, redirect_uri: "https://example.net" })).status, 400);
+    const start = await get("/authorize", params);
+    const upstream = new URL(start.headers.get("location"));
+    assert.equal(upstream.searchParams.get("client_id"), "original-board-app");
+    const finish = await get("/callback", { state: upstream.searchParams.get("state"), code: "upstream-code" });
+    const target = new URL(finish.headers.get("location"));
+    assert.equal(target.searchParams.get("state"), "app-state");
+    const exchange = secret => fetch(base + "/token", {
+      method: "POST",
+      body: new URLSearchParams({ client_id: "web-board", client_secret: secret, redirect_uri: callback, code: target.searchParams.get("code") }),
+    });
+    assert.equal((await exchange("wrong")).status, 401);
+    const token = await (await exchange("broker-secret")).json();
+    assert.ok(token.access_token);
+    assert.notEqual(token.access_token, "upstream-token");
+    const info = await fetch(base + "/userinfo", { headers: { Authorization: `Bearer ${token.access_token}` } });
+    assert.deepEqual(await info.json(), { id: 123 });
+  } finally {
+    await new Promise(resolve => local.close(resolve));
+  }
+});
