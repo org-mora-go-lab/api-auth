@@ -61,7 +61,9 @@ export function createApp({ env = process.env, fetcher = fetch, endpoints = ENDP
   return async function app(req, res) {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "no-referrer");
+    // no-referrer can make native form POSTs send Origin: null in browsers.
+    // Retain same-origin metadata for logout CSRF checks without leaking referrers externally.
+    res.setHeader("Referrer-Policy", "same-origin");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     const url = new URL(req.url, "http://internal");

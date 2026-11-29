@@ -93,6 +93,7 @@ test("anonymous session, health, landing page and unknown routes", async () => {
   const home = await request("/");
   assert.match(await home.text(), /카카오로 로그인/);
   assert.match(home.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  assert.equal(home.headers.get("referrer-policy"), "same-origin");
   assert.equal((await request("/client.js")).status, 200);
   assert.equal((await request("/missing")).status, 404);
 });
