@@ -1,0 +1,14 @@
+{
+  "name": "api-auth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local src/dev.js",
+    "start": "node --env-file-if-exists=.env.local src/dev.js",
+    "check": "node --check src/app.js && node --check src/session.js && node --check api/index.js",
+    "test": "node --test",
+    "build": "npm run check"
+  }
+}
